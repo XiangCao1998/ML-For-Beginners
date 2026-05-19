@@ -1,0 +1,655 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cuisine Recommender</title>
+    <style>
+        * { box-sizing: border-box; margin: 0; padding: 0; }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 16px;
+            padding: 30px;
+            box-shadow: 0 20px 60px rgba(0,0,0,0.3);
+        }
+        h1 {
+            text-align: center;
+            color: #2d3748;
+            margin-bottom: 10px;
+            font-size: 1.8em;
+        }
+        .subtitle {
+            text-align: center;
+            color: #718096;
+            margin-bottom: 25px;
+        }
+        .search-bar {
+            display: flex;
+            justify-content: center;
+            margin-bottom: 20px;
+        }
+        .search-bar input {
+            width: 100%;
+            max-width: 500px;
+            padding: 12px 20px;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            font-size: 16px;
+            outline: none;
+            transition: border-color 0.3s;
+        }
+        .search-bar input:focus {
+            border-color: #667eea;
+        }
+        .selected-count {
+            text-align: center;
+            color: #667eea;
+            font-weight: 600;
+            margin-bottom: 15px;
+        }
+        .category-title {
+            color: #4a5568;
+            font-size: 1.1em;
+            margin: 15px 0 8px 0;
+            padding-bottom: 5px;
+            border-bottom: 2px solid #e2e8f0;
+        }
+        .ingredient-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+            gap: 8px;
+            margin-bottom: 10px;
+        }
+        .boxCont {
+            display: flex;
+            align-items: center;
+            padding: 6px 10px;
+            border: 1px solid #e2e8f0;
+            border-radius: 6px;
+            cursor: pointer;
+            transition: all 0.2s;
+        }
+        .boxCont:hover {
+            background: #f7fafc;
+            border-color: #667eea;
+        }
+        .boxCont:has(input:checked) {
+            background: #ebf4ff;
+            border-color: #667eea;
+        }
+        .checkbox {
+            margin-right: 6px;
+            accent-color: #667eea;
+        }
+        .boxCont label {
+            cursor: pointer;
+            font-size: 0.9em;
+            color: #4a5568;
+        }
+        .action-area {
+            text-align: center;
+            margin: 25px 0;
+        }
+        .action-area button {
+            padding: 14px 36px;
+            font-size: 1.1em;
+            color: white;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border: none;
+            border-radius: 8px;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        .action-area button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 20px rgba(102,126,234,0.4);
+        }
+        .clear-btn {
+            padding: 14px 24px;
+            font-size: 1.1em;
+            color: #4a5568;
+            background: #f7fafc;
+            border: 2px solid #e2e8f0;
+            border-radius: 8px;
+            cursor: pointer;
+            margin-left: 10px;
+            transition: all 0.2s;
+        }
+        .clear-btn:hover {
+            background: #edf2f7;
+            border-color: #a0aec0;
+        }
+        .result {
+            text-align: center;
+            padding: 20px;
+            margin: 20px 0;
+            border-radius: 12px;
+            display: none;
+        }
+        .result.show { display: block; }
+        .result.success {
+            background: linear-gradient(135deg, #c6f6d5 0%, #9ae6b4 100%);
+            border: 2px solid #68d391;
+        }
+        .result.error {
+            background: #fed7d7;
+            border: 2px solid #fc8181;
+        }
+        .result h2 {
+            color: #2d3748;
+            margin-bottom: 8px;
+        }
+        .result .cuisine-name {
+            font-size: 2em;
+            font-weight: 700;
+            color: #667eea;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>Cuisine Recommender</h1>
+        <p class="subtitle">Check your refrigerator - what can you create?</p>
+        
+        <div class="search-bar">
+            <input type="text" id="searchInput" placeholder="Search ingredients..." oninput="filterIngredients(this.value)">
+        </div>
+        <div class="selected-count" id="selectedCount">0 ingredients selected</div>
+
+        <div id="wrapper">
+            <h3 class="category-title">Fruits</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="4" class="checkbox" id="ing_4"><label for="ing_4">apple</label></div>
+                <div class="boxCont"><input type="checkbox" value="6" class="checkbox" id="ing_6"><label for="ing_6">apricot</label></div>
+                <div class="boxCont"><input type="checkbox" value="11" class="checkbox" id="ing_11"><label for="ing_11">avocado</label></div>
+                <div class="boxCont"><input type="checkbox" value="15" class="checkbox" id="ing_15"><label for="ing_15">banana</label></div>
+                <div class="boxCont"><input type="checkbox" value="17" class="checkbox" id="ing_17"><label for="ing_17">bartlett pear</label></div>
+                <div class="boxCont"><input type="checkbox" value="29" class="checkbox" id="ing_29"><label for="ing_29">berry</label></div>
+                <div class="boxCont"><input type="checkbox" value="32" class="checkbox" id="ing_32"><label for="ing_32">black currant</label></div>
+                <div class="boxCont"><input type="checkbox" value="35" class="checkbox" id="ing_35"><label for="ing_35">black raspberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="38" class="checkbox" id="ing_38"><label for="ing_38">blackberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="41" class="checkbox" id="ing_41"><label for="ing_41">blueberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="77" class="checkbox" id="ing_77"><label for="ing_77">cherry</label></div>
+                <div class="boxCont"><input type="checkbox" value="90" class="checkbox" id="ing_90"><label for="ing_90">citrus</label></div>
+                <div class="boxCont"><input type="checkbox" value="100" class="checkbox" id="ing_100"><label for="ing_100">concord grape</label></div>
+                <div class="boxCont"><input type="checkbox" value="108" class="checkbox" id="ing_108"><label for="ing_108">cranberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="114" class="checkbox" id="ing_114"><label for="ing_114">currant</label></div>
+                <div class="boxCont"><input type="checkbox" value="115" class="checkbox" id="ing_115"><label for="ing_115">date</label></div>
+                <div class="boxCont"><input type="checkbox" value="117" class="checkbox" id="ing_117"><label for="ing_117">durian</label></div>
+                <div class="boxCont"><input type="checkbox" value="121" class="checkbox" id="ing_121"><label for="ing_121">elderberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="128" class="checkbox" id="ing_128"><label for="ing_128">fig</label></div>
+                <div class="boxCont"><input type="checkbox" value="132" class="checkbox" id="ing_132"><label for="ing_132">fruit</label></div>
+                <div class="boxCont"><input type="checkbox" value="139" class="checkbox" id="ing_139"><label for="ing_139">grape</label></div>
+                <div class="boxCont"><input type="checkbox" value="142" class="checkbox" id="ing_142"><label for="ing_142">grapefruit</label></div>
+                <div class="boxCont"><input type="checkbox" value="146" class="checkbox" id="ing_146"><label for="ing_146">guava</label></div>
+                <div class="boxCont"><input type="checkbox" value="155" class="checkbox" id="ing_155"><label for="ing_155">huckleberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="166" class="checkbox" id="ing_166"><label for="ing_166">kiwi</label></div>
+                <div class="boxCont"><input type="checkbox" value="168" class="checkbox" id="ing_168"><label for="ing_168">kumquat</label></div>
+                <div class="boxCont"><input type="checkbox" value="175" class="checkbox" id="ing_175"><label for="ing_175">lemon</label></div>
+                <div class="boxCont"><input type="checkbox" value="184" class="checkbox" id="ing_184"><label for="ing_184">lime</label></div>
+                <div class="boxCont"><input type="checkbox" value="187" class="checkbox" id="ing_187"><label for="ing_187">lingonberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="188" class="checkbox" id="ing_188"><label for="ing_188">litchi</label></div>
+                <div class="boxCont"><input type="checkbox" value="198" class="checkbox" id="ing_198"><label for="ing_198">mandarin</label></div>
+                <div class="boxCont"><input type="checkbox" value="200" class="checkbox" id="ing_200"><label for="ing_200">mango</label></div>
+                <div class="boxCont"><input type="checkbox" value="206" class="checkbox" id="ing_206"><label for="ing_206">melon</label></div>
+                <div class="boxCont"><input type="checkbox" value="213" class="checkbox" id="ing_213"><label for="ing_213">muscat grape</label></div>
+                <div class="boxCont"><input type="checkbox" value="218" class="checkbox" id="ing_218"><label for="ing_218">nectarine</label></div>
+                <div class="boxCont"><input type="checkbox" value="229" class="checkbox" id="ing_229"><label for="ing_229">orange</label></div>
+                <div class="boxCont"><input type="checkbox" value="237" class="checkbox" id="ing_237"><label for="ing_237">papaya</label></div>
+                <div class="boxCont"><input type="checkbox" value="241" class="checkbox" id="ing_241"><label for="ing_241">passion fruit</label></div>
+                <div class="boxCont"><input type="checkbox" value="243" class="checkbox" id="ing_243"><label for="ing_243">peach</label></div>
+                <div class="boxCont"><input type="checkbox" value="247" class="checkbox" id="ing_247"><label for="ing_247">pear</label></div>
+                <div class="boxCont"><input type="checkbox" value="249" class="checkbox" id="ing_249"><label for="ing_249">pecan</label></div>
+                <div class="boxCont"><input type="checkbox" value="256" class="checkbox" id="ing_256"><label for="ing_256">pineapple</label></div>
+                <div class="boxCont"><input type="checkbox" value="258" class="checkbox" id="ing_258"><label for="ing_258">plum</label></div>
+                <div class="boxCont"><input type="checkbox" value="268" class="checkbox" id="ing_268"><label for="ing_268">prickly pear</label></div>
+                <div class="boxCont"><input type="checkbox" value="271" class="checkbox" id="ing_271"><label for="ing_271">quince</label></div>
+                <div class="boxCont"><input type="checkbox" value="275" class="checkbox" id="ing_275"><label for="ing_275">raspberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="281" class="checkbox" id="ing_281"><label for="ing_281">rhubarb</label></div>
+                <div class="boxCont"><input type="checkbox" value="325" class="checkbox" id="ing_325"><label for="ing_325">sour cherry</label></div>
+                <div class="boxCont"><input type="checkbox" value="335" class="checkbox" id="ing_335"><label for="ing_335">strawberry</label></div>
+                <div class="boxCont"><input type="checkbox" value="345" class="checkbox" id="ing_345"><label for="ing_345">tangerine</label></div>
+                <div class="boxCont"><input type="checkbox" value="367" class="checkbox" id="ing_367"><label for="ing_367">watermelon</label></div>
+            </div>
+            <h3 class="category-title">Vegetables</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="9" class="checkbox" id="ing_9"><label for="ing_9">artichoke</label></div>
+                <div class="boxCont"><input type="checkbox" value="10" class="checkbox" id="ing_10"><label for="ing_10">asparagus</label></div>
+                <div class="boxCont"><input type="checkbox" value="20" class="checkbox" id="ing_20"><label for="ing_20">bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="26" class="checkbox" id="ing_26"><label for="ing_26">beet</label></div>
+                <div class="boxCont"><input type="checkbox" value="27" class="checkbox" id="ing_27"><label for="ing_27">bell pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="31" class="checkbox" id="ing_31"><label for="ing_31">black bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="47" class="checkbox" id="ing_47"><label for="ing_47">broccoli</label></div>
+                <div class="boxCont"><input type="checkbox" value="49" class="checkbox" id="ing_49"><label for="ing_49">brussels sprout</label></div>
+                <div class="boxCont"><input type="checkbox" value="50" class="checkbox" id="ing_50"><label for="ing_50">buckwheat</label></div>
+                <div class="boxCont"><input type="checkbox" value="53" class="checkbox" id="ing_53"><label for="ing_53">cabbage</label></div>
+                <div class="boxCont"><input type="checkbox" value="62" class="checkbox" id="ing_62"><label for="ing_62">carrot</label></div>
+                <div class="boxCont"><input type="checkbox" value="64" class="checkbox" id="ing_64"><label for="ing_64">cassava</label></div>
+                <div class="boxCont"><input type="checkbox" value="66" class="checkbox" id="ing_66"><label for="ing_66">cauliflower</label></div>
+                <div class="boxCont"><input type="checkbox" value="69" class="checkbox" id="ing_69"><label for="ing_69">celery</label></div>
+                <div class="boxCont"><input type="checkbox" value="74" class="checkbox" id="ing_74"><label for="ing_74">chayote</label></div>
+                <div class="boxCont"><input type="checkbox" value="83" class="checkbox" id="ing_83"><label for="ing_83">chickpea</label></div>
+                <div class="boxCont"><input type="checkbox" value="84" class="checkbox" id="ing_84"><label for="ing_84">chicory</label></div>
+                <div class="boxCont"><input type="checkbox" value="85" class="checkbox" id="ing_85"><label for="ing_85">chinese cabbage</label></div>
+                <div class="boxCont"><input type="checkbox" value="103" class="checkbox" id="ing_103"><label for="ing_103">corn</label></div>
+                <div class="boxCont"><input type="checkbox" value="111" class="checkbox" id="ing_111"><label for="ing_111">cucumber</label></div>
+                <div class="boxCont"><input type="checkbox" value="123" class="checkbox" id="ing_123"><label for="ing_123">endive</label></div>
+                <div class="boxCont"><input type="checkbox" value="125" class="checkbox" id="ing_125"><label for="ing_125">fennel</label></div>
+                <div class="boxCont"><input type="checkbox" value="162" class="checkbox" id="ing_162"><label for="ing_162">kale</label></div>
+                <div class="boxCont"><input type="checkbox" value="165" class="checkbox" id="ing_165"><label for="ing_165">kidney bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="167" class="checkbox" id="ing_167"><label for="ing_167">kohlrabi</label></div>
+                <div class="boxCont"><input type="checkbox" value="174" class="checkbox" id="ing_174"><label for="ing_174">leek</label></div>
+                <div class="boxCont"><input type="checkbox" value="179" class="checkbox" id="ing_179"><label for="ing_179">lentil</label></div>
+                <div class="boxCont"><input type="checkbox" value="180" class="checkbox" id="ing_180"><label for="ing_180">lettuce</label></div>
+                <div class="boxCont"><input type="checkbox" value="183" class="checkbox" id="ing_183"><label for="ing_183">lima bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="211" class="checkbox" id="ing_211"><label for="ing_211">mung bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="214" class="checkbox" id="ing_214"><label for="ing_214">mushroom</label></div>
+                <div class="boxCont"><input type="checkbox" value="219" class="checkbox" id="ing_219"><label for="ing_219">nira</label></div>
+                <div class="boxCont"><input type="checkbox" value="225" class="checkbox" id="ing_225"><label for="ing_225">okra</label></div>
+                <div class="boxCont"><input type="checkbox" value="228" class="checkbox" id="ing_228"><label for="ing_228">onion</label></div>
+                <div class="boxCont"><input type="checkbox" value="240" class="checkbox" id="ing_240"><label for="ing_240">parsnip</label></div>
+                <div class="boxCont"><input type="checkbox" value="242" class="checkbox" id="ing_242"><label for="ing_242">pea</label></div>
+                <div class="boxCont"><input type="checkbox" value="265" class="checkbox" id="ing_265"><label for="ing_265">potato</label></div>
+                <div class="boxCont"><input type="checkbox" value="270" class="checkbox" id="ing_270"><label for="ing_270">pumpkin</label></div>
+                <div class="boxCont"><input type="checkbox" value="278" class="checkbox" id="ing_278"><label for="ing_278">red bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="279" class="checkbox" id="ing_279"><label for="ing_279">red kidney bean</label></div>
+                <div class="boxCont"><input type="checkbox" value="292" class="checkbox" id="ing_292"><label for="ing_292">root</label></div>
+                <div class="boxCont"><input type="checkbox" value="297" class="checkbox" id="ing_297"><label for="ing_297">rutabaga</label></div>
+                <div class="boxCont"><input type="checkbox" value="306" class="checkbox" id="ing_306"><label for="ing_306">sauerkraut</label></div>
+                <div class="boxCont"><input type="checkbox" value="308" class="checkbox" id="ing_308"><label for="ing_308">scallion</label></div>
+                <div class="boxCont"><input type="checkbox" value="315" class="checkbox" id="ing_315"><label for="ing_315">shallot</label></div>
+                <div class="boxCont"><input type="checkbox" value="331" class="checkbox" id="ing_331"><label for="ing_331">squash</label></div>
+                <div class="boxCont"><input type="checkbox" value="341" class="checkbox" id="ing_341"><label for="ing_341">sweet potato</label></div>
+                <div class="boxCont"><input type="checkbox" value="351" class="checkbox" id="ing_351"><label for="ing_351">tomato</label></div>
+                <div class="boxCont"><input type="checkbox" value="357" class="checkbox" id="ing_357"><label for="ing_357">turnip</label></div>
+                <div class="boxCont"><input type="checkbox" value="360" class="checkbox" id="ing_360"><label for="ing_360">vegetable</label></div>
+                <div class="boxCont"><input type="checkbox" value="366" class="checkbox" id="ing_366"><label for="ing_366">watercress</label></div>
+                <div class="boxCont"><input type="checkbox" value="376" class="checkbox" id="ing_376"><label for="ing_376">yam</label></div>
+                <div class="boxCont"><input type="checkbox" value="379" class="checkbox" id="ing_379"><label for="ing_379">zucchini</label></div>
+            </div>
+            <h3 class="category-title">Proteins</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="12" class="checkbox" id="ing_12"><label for="ing_12">bacon</label></div>
+                <div class="boxCont"><input type="checkbox" value="22" class="checkbox" id="ing_22"><label for="ing_22">beef</label></div>
+                <div class="boxCont"><input type="checkbox" value="23" class="checkbox" id="ing_23"><label for="ing_23">beef broth</label></div>
+                <div class="boxCont"><input type="checkbox" value="24" class="checkbox" id="ing_24"><label for="ing_24">beef liver</label></div>
+                <div class="boxCont"><input type="checkbox" value="65" class="checkbox" id="ing_65"><label for="ing_65">catfish</label></div>
+                <div class="boxCont"><input type="checkbox" value="67" class="checkbox" id="ing_67"><label for="ing_67">caviar</label></div>
+                <div class="boxCont"><input type="checkbox" value="80" class="checkbox" id="ing_80"><label for="ing_80">chicken</label></div>
+                <div class="boxCont"><input type="checkbox" value="81" class="checkbox" id="ing_81"><label for="ing_81">chicken broth</label></div>
+                <div class="boxCont"><input type="checkbox" value="82" class="checkbox" id="ing_82"><label for="ing_82">chicken liver</label></div>
+                <div class="boxCont"><input type="checkbox" value="92" class="checkbox" id="ing_92"><label for="ing_92">clam</label></div>
+                <div class="boxCont"><input type="checkbox" value="97" class="checkbox" id="ing_97"><label for="ing_97">cod</label></div>
+                <div class="boxCont"><input type="checkbox" value="107" class="checkbox" id="ing_107"><label for="ing_107">crab</label></div>
+                <div class="boxCont"><input type="checkbox" value="113" class="checkbox" id="ing_113"><label for="ing_113">cured pork</label></div>
+                <div class="boxCont"><input type="checkbox" value="118" class="checkbox" id="ing_118"><label for="ing_118">eel</label></div>
+                <div class="boxCont"><input type="checkbox" value="124" class="checkbox" id="ing_124"><label for="ing_124">enokidake</label></div>
+                <div class="boxCont"><input type="checkbox" value="129" class="checkbox" id="ing_129"><label for="ing_129">fish</label></div>
+                <div class="boxCont"><input type="checkbox" value="131" class="checkbox" id="ing_131"><label for="ing_131">frankfurter</label></div>
+                <div class="boxCont"><input type="checkbox" value="147" class="checkbox" id="ing_147"><label for="ing_147">haddock</label></div>
+                <div class="boxCont"><input type="checkbox" value="148" class="checkbox" id="ing_148"><label for="ing_148">ham</label></div>
+                <div class="boxCont"><input type="checkbox" value="150" class="checkbox" id="ing_150"><label for="ing_150">herring</label></div>
+                <div class="boxCont"><input type="checkbox" value="163" class="checkbox" id="ing_163"><label for="ing_163">katsuobushi</label></div>
+                <div class="boxCont"><input type="checkbox" value="164" class="checkbox" id="ing_164"><label for="ing_164">kelp</label></div>
+                <div class="boxCont"><input type="checkbox" value="169" class="checkbox" id="ing_169"><label for="ing_169">lamb</label></div>
+                <div class="boxCont"><input type="checkbox" value="189" class="checkbox" id="ing_189"><label for="ing_189">liver</label></div>
+                <div class="boxCont"><input type="checkbox" value="190" class="checkbox" id="ing_190"><label for="ing_190">lobster</label></div>
+                <div class="boxCont"><input type="checkbox" value="196" class="checkbox" id="ing_196"><label for="ing_196">mackerel</label></div>
+                <div class="boxCont"><input type="checkbox" value="204" class="checkbox" id="ing_204"><label for="ing_204">matsutake</label></div>
+                <div class="boxCont"><input type="checkbox" value="205" class="checkbox" id="ing_205"><label for="ing_205">meat</label></div>
+                <div class="boxCont"><input type="checkbox" value="215" class="checkbox" id="ing_215"><label for="ing_215">mussel</label></div>
+                <div class="boxCont"><input type="checkbox" value="217" class="checkbox" id="ing_217"><label for="ing_217">mutton</label></div>
+                <div class="boxCont"><input type="checkbox" value="224" class="checkbox" id="ing_224"><label for="ing_224">octopus</label></div>
+                <div class="boxCont"><input type="checkbox" value="235" class="checkbox" id="ing_235"><label for="ing_235">oyster</label></div>
+                <div class="boxCont"><input type="checkbox" value="260" class="checkbox" id="ing_260"><label for="ing_260">porcini</label></div>
+                <div class="boxCont"><input type="checkbox" value="261" class="checkbox" id="ing_261"><label for="ing_261">pork</label></div>
+                <div class="boxCont"><input type="checkbox" value="262" class="checkbox" id="ing_262"><label for="ing_262">pork liver</label></div>
+                <div class="boxCont"><input type="checkbox" value="263" class="checkbox" id="ing_263"><label for="ing_263">pork sausage</label></div>
+                <div class="boxCont"><input type="checkbox" value="267" class="checkbox" id="ing_267"><label for="ing_267">prawn</label></div>
+                <div class="boxCont"><input type="checkbox" value="277" class="checkbox" id="ing_277"><label for="ing_277">red algae</label></div>
+                <div class="boxCont"><input type="checkbox" value="283" class="checkbox" id="ing_283"><label for="ing_283">roasted beef</label></div>
+                <div class="boxCont"><input type="checkbox" value="285" class="checkbox" id="ing_285"><label for="ing_285">roasted meat</label></div>
+                <div class="boxCont"><input type="checkbox" value="289" class="checkbox" id="ing_289"><label for="ing_289">roasted pork</label></div>
+                <div class="boxCont"><input type="checkbox" value="303" class="checkbox" id="ing_303"><label for="ing_303">salmon</label></div>
+                <div class="boxCont"><input type="checkbox" value="304" class="checkbox" id="ing_304"><label for="ing_304">salmon roe</label></div>
+                <div class="boxCont"><input type="checkbox" value="309" class="checkbox" id="ing_309"><label for="ing_309">scallop</label></div>
+                <div class="boxCont"><input type="checkbox" value="310" class="checkbox" id="ing_310"><label for="ing_310">sea algae</label></div>
+                <div class="boxCont"><input type="checkbox" value="311" class="checkbox" id="ing_311"><label for="ing_311">seaweed</label></div>
+                <div class="boxCont"><input type="checkbox" value="317" class="checkbox" id="ing_317"><label for="ing_317">shellfish</label></div>
+                <div class="boxCont"><input type="checkbox" value="319" class="checkbox" id="ing_319"><label for="ing_319">shiitake</label></div>
+                <div class="boxCont"><input type="checkbox" value="320" class="checkbox" id="ing_320"><label for="ing_320">shrimp</label></div>
+                <div class="boxCont"><input type="checkbox" value="322" class="checkbox" id="ing_322"><label for="ing_322">smoked fish</label></div>
+                <div class="boxCont"><input type="checkbox" value="323" class="checkbox" id="ing_323"><label for="ing_323">smoked salmon</label></div>
+                <div class="boxCont"><input type="checkbox" value="324" class="checkbox" id="ing_324"><label for="ing_324">smoked sausage</label></div>
+                <div class="boxCont"><input type="checkbox" value="332" class="checkbox" id="ing_332"><label for="ing_332">squid</label></div>
+                <div class="boxCont"><input type="checkbox" value="338" class="checkbox" id="ing_338"><label for="ing_338">sturgeon caviar</label></div>
+                <div class="boxCont"><input type="checkbox" value="353" class="checkbox" id="ing_353"><label for="ing_353">truffle</label></div>
+                <div class="boxCont"><input type="checkbox" value="354" class="checkbox" id="ing_354"><label for="ing_354">tuna</label></div>
+                <div class="boxCont"><input type="checkbox" value="355" class="checkbox" id="ing_355"><label for="ing_355">turkey</label></div>
+                <div class="boxCont"><input type="checkbox" value="359" class="checkbox" id="ing_359"><label for="ing_359">veal</label></div>
+            </div>
+            <h3 class="category-title">Spices & Herbs</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="1" class="checkbox" id="ing_1"><label for="ing_1">angelica</label></div>
+                <div class="boxCont"><input type="checkbox" value="2" class="checkbox" id="ing_2"><label for="ing_2">anise</label></div>
+                <div class="boxCont"><input type="checkbox" value="3" class="checkbox" id="ing_3"><label for="ing_3">anise seed</label></div>
+                <div class="boxCont"><input type="checkbox" value="8" class="checkbox" id="ing_8"><label for="ing_8">artemisia</label></div>
+                <div class="boxCont"><input type="checkbox" value="14" class="checkbox" id="ing_14"><label for="ing_14">balm</label></div>
+                <div class="boxCont"><input type="checkbox" value="18" class="checkbox" id="ing_18"><label for="ing_18">basil</label></div>
+                <div class="boxCont"><input type="checkbox" value="19" class="checkbox" id="ing_19"><label for="ing_19">bay</label></div>
+                <div class="boxCont"><input type="checkbox" value="58" class="checkbox" id="ing_58"><label for="ing_58">caraway</label></div>
+                <div class="boxCont"><input type="checkbox" value="59" class="checkbox" id="ing_59"><label for="ing_59">cardamom</label></div>
+                <div class="boxCont"><input type="checkbox" value="60" class="checkbox" id="ing_60"><label for="ing_60">carnation</label></div>
+                <div class="boxCont"><input type="checkbox" value="68" class="checkbox" id="ing_68"><label for="ing_68">cayenne</label></div>
+                <div class="boxCont"><input type="checkbox" value="70" class="checkbox" id="ing_70"><label for="ing_70">celery oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="72" class="checkbox" id="ing_72"><label for="ing_72">chamomile</label></div>
+                <div class="boxCont"><input type="checkbox" value="79" class="checkbox" id="ing_79"><label for="ing_79">chervil</label></div>
+                <div class="boxCont"><input type="checkbox" value="86" class="checkbox" id="ing_86"><label for="ing_86">chive</label></div>
+                <div class="boxCont"><input type="checkbox" value="88" class="checkbox" id="ing_88"><label for="ing_88">cilantro</label></div>
+                <div class="boxCont"><input type="checkbox" value="89" class="checkbox" id="ing_89"><label for="ing_89">cinnamon</label></div>
+                <div class="boxCont"><input type="checkbox" value="93" class="checkbox" id="ing_93"><label for="ing_93">clove</label></div>
+                <div class="boxCont"><input type="checkbox" value="102" class="checkbox" id="ing_102"><label for="ing_102">coriander</label></div>
+                <div class="boxCont"><input type="checkbox" value="112" class="checkbox" id="ing_112"><label for="ing_112">cumin</label></div>
+                <div class="boxCont"><input type="checkbox" value="116" class="checkbox" id="ing_116"><label for="ing_116">dill</label></div>
+                <div class="boxCont"><input type="checkbox" value="126" class="checkbox" id="ing_126"><label for="ing_126">fenugreek</label></div>
+                <div class="boxCont"><input type="checkbox" value="133" class="checkbox" id="ing_133"><label for="ing_133">galanga</label></div>
+                <div class="boxCont"><input type="checkbox" value="134" class="checkbox" id="ing_134"><label for="ing_134">gardenia</label></div>
+                <div class="boxCont"><input type="checkbox" value="136" class="checkbox" id="ing_136"><label for="ing_136">geranium</label></div>
+                <div class="boxCont"><input type="checkbox" value="151" class="checkbox" id="ing_151"><label for="ing_151">holy basil</label></div>
+                <div class="boxCont"><input type="checkbox" value="154" class="checkbox" id="ing_154"><label for="ing_154">horseradish</label></div>
+                <div class="boxCont"><input type="checkbox" value="158" class="checkbox" id="ing_158"><label for="ing_158">jasmine</label></div>
+                <div class="boxCont"><input type="checkbox" value="160" class="checkbox" id="ing_160"><label for="ing_160">juniper berry</label></div>
+                <div class="boxCont"><input type="checkbox" value="161" class="checkbox" id="ing_161"><label for="ing_161">kaffir lime</label></div>
+                <div class="boxCont"><input type="checkbox" value="171" class="checkbox" id="ing_171"><label for="ing_171">laurel</label></div>
+                <div class="boxCont"><input type="checkbox" value="172" class="checkbox" id="ing_172"><label for="ing_172">lavender</label></div>
+                <div class="boxCont"><input type="checkbox" value="178" class="checkbox" id="ing_178"><label for="ing_178">lemongrass</label></div>
+                <div class="boxCont"><input type="checkbox" value="181" class="checkbox" id="ing_181"><label for="ing_181">licorice</label></div>
+                <div class="boxCont"><input type="checkbox" value="182" class="checkbox" id="ing_182"><label for="ing_182">lilac flower oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="191" class="checkbox" id="ing_191"><label for="ing_191">long pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="192" class="checkbox" id="ing_192"><label for="ing_192">lovage</label></div>
+                <div class="boxCont"><input type="checkbox" value="195" class="checkbox" id="ing_195"><label for="ing_195">mace</label></div>
+                <div class="boxCont"><input type="checkbox" value="202" class="checkbox" id="ing_202"><label for="ing_202">marjoram</label></div>
+                <div class="boxCont"><input type="checkbox" value="209" class="checkbox" id="ing_209"><label for="ing_209">mint</label></div>
+                <div class="boxCont"><input type="checkbox" value="221" class="checkbox" id="ing_221"><label for="ing_221">nutmeg</label></div>
+                <div class="boxCont"><input type="checkbox" value="233" class="checkbox" id="ing_233"><label for="ing_233">oregano</label></div>
+                <div class="boxCont"><input type="checkbox" value="239" class="checkbox" id="ing_239"><label for="ing_239">parsley</label></div>
+                <div class="boxCont"><input type="checkbox" value="250" class="checkbox" id="ing_250"><label for="ing_250">pelargonium</label></div>
+                <div class="boxCont"><input type="checkbox" value="252" class="checkbox" id="ing_252"><label for="ing_252">peppermint</label></div>
+                <div class="boxCont"><input type="checkbox" value="253" class="checkbox" id="ing_253"><label for="ing_253">peppermint oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="254" class="checkbox" id="ing_254"><label for="ing_254">pimenta</label></div>
+                <div class="boxCont"><input type="checkbox" value="255" class="checkbox" id="ing_255"><label for="ing_255">pimento</label></div>
+                <div class="boxCont"><input type="checkbox" value="294" class="checkbox" id="ing_294"><label for="ing_294">rose</label></div>
+                <div class="boxCont"><input type="checkbox" value="295" class="checkbox" id="ing_295"><label for="ing_295">rosemary</label></div>
+                <div class="boxCont"><input type="checkbox" value="300" class="checkbox" id="ing_300"><label for="ing_300">saffron</label></div>
+                <div class="boxCont"><input type="checkbox" value="301" class="checkbox" id="ing_301"><label for="ing_301">sage</label></div>
+                <div class="boxCont"><input type="checkbox" value="305" class="checkbox" id="ing_305"><label for="ing_305">sassafras</label></div>
+                <div class="boxCont"><input type="checkbox" value="307" class="checkbox" id="ing_307"><label for="ing_307">savory</label></div>
+                <div class="boxCont"><input type="checkbox" value="330" class="checkbox" id="ing_330"><label for="ing_330">spearmint</label></div>
+                <div class="boxCont"><input type="checkbox" value="333" class="checkbox" id="ing_333"><label for="ing_333">star anise</label></div>
+                <div class="boxCont"><input type="checkbox" value="339" class="checkbox" id="ing_339"><label for="ing_339">sumac</label></div>
+                <div class="boxCont"><input type="checkbox" value="346" class="checkbox" id="ing_346"><label for="ing_346">tarragon</label></div>
+                <div class="boxCont"><input type="checkbox" value="349" class="checkbox" id="ing_349"><label for="ing_349">thai pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="350" class="checkbox" id="ing_350"><label for="ing_350">thyme</label></div>
+                <div class="boxCont"><input type="checkbox" value="356" class="checkbox" id="ing_356"><label for="ing_356">turmeric</label></div>
+                <div class="boxCont"><input type="checkbox" value="358" class="checkbox" id="ing_358"><label for="ing_358">vanilla</label></div>
+                <div class="boxCont"><input type="checkbox" value="363" class="checkbox" id="ing_363"><label for="ing_363">violet</label></div>
+            </div>
+            <h3 class="category-title">Dairy & Nuts</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="0" class="checkbox" id="ing_0"><label for="ing_0">almond</label></div>
+                <div class="boxCont"><input type="checkbox" value="40" class="checkbox" id="ing_40"><label for="ing_40">blue cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="51" class="checkbox" id="ing_51"><label for="ing_51">butter</label></div>
+                <div class="boxCont"><input type="checkbox" value="52" class="checkbox" id="ing_52"><label for="ing_52">buttermilk</label></div>
+                <div class="boxCont"><input type="checkbox" value="56" class="checkbox" id="ing_56"><label for="ing_56">camembert cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="63" class="checkbox" id="ing_63"><label for="ing_63">cashew</label></div>
+                <div class="boxCont"><input type="checkbox" value="75" class="checkbox" id="ing_75"><label for="ing_75">cheddar cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="76" class="checkbox" id="ing_76"><label for="ing_76">cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="106" class="checkbox" id="ing_106"><label for="ing_106">cottage cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="109" class="checkbox" id="ing_109"><label for="ing_109">cream</label></div>
+                <div class="boxCont"><input type="checkbox" value="110" class="checkbox" id="ing_110"><label for="ing_110">cream cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="122" class="checkbox" id="ing_122"><label for="ing_122">emmental cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="127" class="checkbox" id="ing_127"><label for="ing_127">feta cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="138" class="checkbox" id="ing_138"><label for="ing_138">goat cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="145" class="checkbox" id="ing_145"><label for="ing_145">gruyere cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="149" class="checkbox" id="ing_149"><label for="ing_149">hazelnut</label></div>
+                <div class="boxCont"><input type="checkbox" value="193" class="checkbox" id="ing_193"><label for="ing_193">macadamia nut</label></div>
+                <div class="boxCont"><input type="checkbox" value="207" class="checkbox" id="ing_207"><label for="ing_207">milk</label></div>
+                <div class="boxCont"><input type="checkbox" value="208" class="checkbox" id="ing_208"><label for="ing_208">milk fat</label></div>
+                <div class="boxCont"><input type="checkbox" value="210" class="checkbox" id="ing_210"><label for="ing_210">mozzarella cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="212" class="checkbox" id="ing_212"><label for="ing_212">munster cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="220" class="checkbox" id="ing_220"><label for="ing_220">nut</label></div>
+                <div class="boxCont"><input type="checkbox" value="238" class="checkbox" id="ing_238"><label for="ing_238">parmesan cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="244" class="checkbox" id="ing_244"><label for="ing_244">peanut</label></div>
+                <div class="boxCont"><input type="checkbox" value="245" class="checkbox" id="ing_245"><label for="ing_245">peanut butter</label></div>
+                <div class="boxCont"><input type="checkbox" value="257" class="checkbox" id="ing_257"><label for="ing_257">pistachio</label></div>
+                <div class="boxCont"><input type="checkbox" value="269" class="checkbox" id="ing_269"><label for="ing_269">provolone cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="282" class="checkbox" id="ing_282"><label for="ing_282">roasted almond</label></div>
+                <div class="boxCont"><input type="checkbox" value="284" class="checkbox" id="ing_284"><label for="ing_284">roasted hazelnut</label></div>
+                <div class="boxCont"><input type="checkbox" value="286" class="checkbox" id="ing_286"><label for="ing_286">roasted nut</label></div>
+                <div class="boxCont"><input type="checkbox" value="287" class="checkbox" id="ing_287"><label for="ing_287">roasted peanut</label></div>
+                <div class="boxCont"><input type="checkbox" value="288" class="checkbox" id="ing_288"><label for="ing_288">roasted pecan</label></div>
+                <div class="boxCont"><input type="checkbox" value="290" class="checkbox" id="ing_290"><label for="ing_290">roasted sesame seed</label></div>
+                <div class="boxCont"><input type="checkbox" value="291" class="checkbox" id="ing_291"><label for="ing_291">romano cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="293" class="checkbox" id="ing_293"><label for="ing_293">roquefort cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="312" class="checkbox" id="ing_312"><label for="ing_312">seed</label></div>
+                <div class="boxCont"><input type="checkbox" value="314" class="checkbox" id="ing_314"><label for="ing_314">sesame seed</label></div>
+                <div class="boxCont"><input type="checkbox" value="316" class="checkbox" id="ing_316"><label for="ing_316">sheep cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="326" class="checkbox" id="ing_326"><label for="ing_326">sour milk</label></div>
+                <div class="boxCont"><input type="checkbox" value="342" class="checkbox" id="ing_342"><label for="ing_342">swiss cheese</label></div>
+                <div class="boxCont"><input type="checkbox" value="364" class="checkbox" id="ing_364"><label for="ing_364">walnut</label></div>
+                <div class="boxCont"><input type="checkbox" value="378" class="checkbox" id="ing_378"><label for="ing_378">yogurt</label></div>
+            </div>
+            <h3 class="category-title">Grains & Starches</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="16" class="checkbox" id="ing_16"><label for="ing_16">barley</label></div>
+                <div class="boxCont"><input type="checkbox" value="46" class="checkbox" id="ing_46"><label for="ing_46">bread</label></div>
+                <div class="boxCont"><input type="checkbox" value="48" class="checkbox" id="ing_48"><label for="ing_48">brown rice</label></div>
+                <div class="boxCont"><input type="checkbox" value="71" class="checkbox" id="ing_71"><label for="ing_71">cereal</label></div>
+                <div class="boxCont"><input type="checkbox" value="104" class="checkbox" id="ing_104"><label for="ing_104">corn flake</label></div>
+                <div class="boxCont"><input type="checkbox" value="105" class="checkbox" id="ing_105"><label for="ing_105">corn grit</label></div>
+                <div class="boxCont"><input type="checkbox" value="119" class="checkbox" id="ing_119"><label for="ing_119">egg</label></div>
+                <div class="boxCont"><input type="checkbox" value="120" class="checkbox" id="ing_120"><label for="ing_120">egg noodle</label></div>
+                <div class="boxCont"><input type="checkbox" value="194" class="checkbox" id="ing_194"><label for="ing_194">macaroni</label></div>
+                <div class="boxCont"><input type="checkbox" value="222" class="checkbox" id="ing_222"><label for="ing_222">oat</label></div>
+                <div class="boxCont"><input type="checkbox" value="223" class="checkbox" id="ing_223"><label for="ing_223">oatmeal</label></div>
+                <div class="boxCont"><input type="checkbox" value="259" class="checkbox" id="ing_259"><label for="ing_259">popcorn</label></div>
+                <div class="boxCont"><input type="checkbox" value="298" class="checkbox" id="ing_298"><label for="ing_298">rye bread</label></div>
+                <div class="boxCont"><input type="checkbox" value="299" class="checkbox" id="ing_299"><label for="ing_299">rye flour</label></div>
+                <div class="boxCont"><input type="checkbox" value="334" class="checkbox" id="ing_334"><label for="ing_334">starch</label></div>
+                <div class="boxCont"><input type="checkbox" value="368" class="checkbox" id="ing_368"><label for="ing_368">wheat</label></div>
+                <div class="boxCont"><input type="checkbox" value="369" class="checkbox" id="ing_369"><label for="ing_369">wheat bread</label></div>
+                <div class="boxCont"><input type="checkbox" value="371" class="checkbox" id="ing_371"><label for="ing_371">white bread</label></div>
+                <div class="boxCont"><input type="checkbox" value="373" class="checkbox" id="ing_373"><label for="ing_373">whole grain wheat flour</label></div>
+            </div>
+            <h3 class="category-title">Condiments & Oils</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="33" class="checkbox" id="ing_33"><label for="ing_33">black mustard seed oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="34" class="checkbox" id="ing_34"><label for="ing_34">black pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="36" class="checkbox" id="ing_36"><label for="ing_36">black sesame seed</label></div>
+                <div class="boxCont"><input type="checkbox" value="42" class="checkbox" id="ing_42"><label for="ing_42">bone oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="57" class="checkbox" id="ing_57"><label for="ing_57">cane molasses</label></div>
+                <div class="boxCont"><input type="checkbox" value="91" class="checkbox" id="ing_91"><label for="ing_91">citrus peel</label></div>
+                <div class="boxCont"><input type="checkbox" value="94" class="checkbox" id="ing_94"><label for="ing_94">cocoa</label></div>
+                <div class="boxCont"><input type="checkbox" value="95" class="checkbox" id="ing_95"><label for="ing_95">coconut</label></div>
+                <div class="boxCont"><input type="checkbox" value="96" class="checkbox" id="ing_96"><label for="ing_96">coconut oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="101" class="checkbox" id="ing_101"><label for="ing_101">condiment</label></div>
+                <div class="boxCont"><input type="checkbox" value="152" class="checkbox" id="ing_152"><label for="ing_152">honey</label></div>
+                <div class="boxCont"><input type="checkbox" value="177" class="checkbox" id="ing_177"><label for="ing_177">lemon peel</label></div>
+                <div class="boxCont"><input type="checkbox" value="186" class="checkbox" id="ing_186"><label for="ing_186">lime peel oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="199" class="checkbox" id="ing_199"><label for="ing_199">mandarin peel</label></div>
+                <div class="boxCont"><input type="checkbox" value="201" class="checkbox" id="ing_201"><label for="ing_201">maple syrup</label></div>
+                <div class="boxCont"><input type="checkbox" value="227" class="checkbox" id="ing_227"><label for="ing_227">olive oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="230" class="checkbox" id="ing_230"><label for="ing_230">orange flower</label></div>
+                <div class="boxCont"><input type="checkbox" value="232" class="checkbox" id="ing_232"><label for="ing_232">orange peel</label></div>
+                <div class="boxCont"><input type="checkbox" value="236" class="checkbox" id="ing_236"><label for="ing_236">palm</label></div>
+                <div class="boxCont"><input type="checkbox" value="246" class="checkbox" id="ing_246"><label for="ing_246">peanut oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="251" class="checkbox" id="ing_251"><label for="ing_251">pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="274" class="checkbox" id="ing_274"><label for="ing_274">rapeseed</label></div>
+                <div class="boxCont"><input type="checkbox" value="313" class="checkbox" id="ing_313"><label for="ing_313">sesame oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="327" class="checkbox" id="ing_327"><label for="ing_327">soy sauce</label></div>
+                <div class="boxCont"><input type="checkbox" value="328" class="checkbox" id="ing_328"><label for="ing_328">soybean</label></div>
+                <div class="boxCont"><input type="checkbox" value="329" class="checkbox" id="ing_329"><label for="ing_329">soybean oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="340" class="checkbox" id="ing_340"><label for="ing_340">sunflower oil</label></div>
+                <div class="boxCont"><input type="checkbox" value="361" class="checkbox" id="ing_361"><label for="ing_361">vegetable oil</label></div>
+            </div>
+            <h3 class="category-title">Beverages</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="5" class="checkbox" id="ing_5"><label for="ing_5">apple brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="25" class="checkbox" id="ing_25"><label for="ing_25">beer</label></div>
+                <div class="boxCont"><input type="checkbox" value="37" class="checkbox" id="ing_37"><label for="ing_37">black tea</label></div>
+                <div class="boxCont"><input type="checkbox" value="39" class="checkbox" id="ing_39"><label for="ing_39">blackberry brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="43" class="checkbox" id="ing_43"><label for="ing_43">bourbon whiskey</label></div>
+                <div class="boxCont"><input type="checkbox" value="44" class="checkbox" id="ing_44"><label for="ing_44">brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="54" class="checkbox" id="ing_54"><label for="ing_54">cabernet sauvignon wine</label></div>
+                <div class="boxCont"><input type="checkbox" value="73" class="checkbox" id="ing_73"><label for="ing_73">champagne wine</label></div>
+                <div class="boxCont"><input type="checkbox" value="78" class="checkbox" id="ing_78"><label for="ing_78">cherry brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="87" class="checkbox" id="ing_87"><label for="ing_87">cider</label></div>
+                <div class="boxCont"><input type="checkbox" value="98" class="checkbox" id="ing_98"><label for="ing_98">coffee</label></div>
+                <div class="boxCont"><input type="checkbox" value="99" class="checkbox" id="ing_99"><label for="ing_99">cognac</label></div>
+                <div class="boxCont"><input type="checkbox" value="137" class="checkbox" id="ing_137"><label for="ing_137">gin</label></div>
+                <div class="boxCont"><input type="checkbox" value="140" class="checkbox" id="ing_140"><label for="ing_140">grape brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="144" class="checkbox" id="ing_144"><label for="ing_144">green tea</label></div>
+                <div class="boxCont"><input type="checkbox" value="153" class="checkbox" id="ing_153"><label for="ing_153">hop</label></div>
+                <div class="boxCont"><input type="checkbox" value="156" class="checkbox" id="ing_156"><label for="ing_156">jamaican rum</label></div>
+                <div class="boxCont"><input type="checkbox" value="157" class="checkbox" id="ing_157"><label for="ing_157">japanese plum</label></div>
+                <div class="boxCont"><input type="checkbox" value="159" class="checkbox" id="ing_159"><label for="ing_159">jasmine tea</label></div>
+                <div class="boxCont"><input type="checkbox" value="203" class="checkbox" id="ing_203"><label for="ing_203">mate</label></div>
+                <div class="boxCont"><input type="checkbox" value="234" class="checkbox" id="ing_234"><label for="ing_234">ouzo</label></div>
+                <div class="boxCont"><input type="checkbox" value="248" class="checkbox" id="ing_248"><label for="ing_248">pear brandy</label></div>
+                <div class="boxCont"><input type="checkbox" value="264" class="checkbox" id="ing_264"><label for="ing_264">port wine</label></div>
+                <div class="boxCont"><input type="checkbox" value="296" class="checkbox" id="ing_296"><label for="ing_296">rum</label></div>
+                <div class="boxCont"><input type="checkbox" value="302" class="checkbox" id="ing_302"><label for="ing_302">sake</label></div>
+                <div class="boxCont"><input type="checkbox" value="318" class="checkbox" id="ing_318"><label for="ing_318">sherry</label></div>
+                <div class="boxCont"><input type="checkbox" value="343" class="checkbox" id="ing_343"><label for="ing_343">tabasco pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="347" class="checkbox" id="ing_347"><label for="ing_347">tea</label></div>
+                <div class="boxCont"><input type="checkbox" value="348" class="checkbox" id="ing_348"><label for="ing_348">tequila</label></div>
+                <div class="boxCont"><input type="checkbox" value="362" class="checkbox" id="ing_362"><label for="ing_362">vinegar</label></div>
+                <div class="boxCont"><input type="checkbox" value="370" class="checkbox" id="ing_370"><label for="ing_370">whiskey</label></div>
+                <div class="boxCont"><input type="checkbox" value="372" class="checkbox" id="ing_372"><label for="ing_372">white wine</label></div>
+                <div class="boxCont"><input type="checkbox" value="374" class="checkbox" id="ing_374"><label for="ing_374">wine</label></div>
+            </div>
+            <h3 class="category-title">Other</h3>
+            <div class="ingredient-grid">
+                <div class="boxCont"><input type="checkbox" value="7" class="checkbox" id="ing_7"><label for="ing_7">armagnac</label></div>
+                <div class="boxCont"><input type="checkbox" value="13" class="checkbox" id="ing_13"><label for="ing_13">baked potato</label></div>
+                <div class="boxCont"><input type="checkbox" value="21" class="checkbox" id="ing_21"><label for="ing_21">beech</label></div>
+                <div class="boxCont"><input type="checkbox" value="28" class="checkbox" id="ing_28"><label for="ing_28">bergamot</label></div>
+                <div class="boxCont"><input type="checkbox" value="30" class="checkbox" id="ing_30"><label for="ing_30">bitter orange</label></div>
+                <div class="boxCont"><input type="checkbox" value="45" class="checkbox" id="ing_45"><label for="ing_45">brassica</label></div>
+                <div class="boxCont"><input type="checkbox" value="55" class="checkbox" id="ing_55"><label for="ing_55">cacao</label></div>
+                <div class="boxCont"><input type="checkbox" value="61" class="checkbox" id="ing_61"><label for="ing_61">carob</label></div>
+                <div class="boxCont"><input type="checkbox" value="130" class="checkbox" id="ing_130"><label for="ing_130">flower</label></div>
+                <div class="boxCont"><input type="checkbox" value="135" class="checkbox" id="ing_135"><label for="ing_135">gelatin</label></div>
+                <div class="boxCont"><input type="checkbox" value="141" class="checkbox" id="ing_141"><label for="ing_141">grape juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="143" class="checkbox" id="ing_143"><label for="ing_143">green bell pepper</label></div>
+                <div class="boxCont"><input type="checkbox" value="170" class="checkbox" id="ing_170"><label for="ing_170">lard</label></div>
+                <div class="boxCont"><input type="checkbox" value="173" class="checkbox" id="ing_173"><label for="ing_173">leaf</label></div>
+                <div class="boxCont"><input type="checkbox" value="176" class="checkbox" id="ing_176"><label for="ing_176">lemon juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="185" class="checkbox" id="ing_185"><label for="ing_185">lime juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="197" class="checkbox" id="ing_197"><label for="ing_197">malt</label></div>
+                <div class="boxCont"><input type="checkbox" value="216" class="checkbox" id="ing_216"><label for="ing_216">mustard</label></div>
+                <div class="boxCont"><input type="checkbox" value="226" class="checkbox" id="ing_226"><label for="ing_226">olive</label></div>
+                <div class="boxCont"><input type="checkbox" value="231" class="checkbox" id="ing_231"><label for="ing_231">orange juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="266" class="checkbox" id="ing_266"><label for="ing_266">potato chip</label></div>
+                <div class="boxCont"><input type="checkbox" value="272" class="checkbox" id="ing_272"><label for="ing_272">radish</label></div>
+                <div class="boxCont"><input type="checkbox" value="273" class="checkbox" id="ing_273"><label for="ing_273">raisin</label></div>
+                <div class="boxCont"><input type="checkbox" value="276" class="checkbox" id="ing_276"><label for="ing_276">raw beef</label></div>
+                <div class="boxCont"><input type="checkbox" value="280" class="checkbox" id="ing_280"><label for="ing_280">red wine</label></div>
+                <div class="boxCont"><input type="checkbox" value="321" class="checkbox" id="ing_321"><label for="ing_321">smoke</label></div>
+                <div class="boxCont"><input type="checkbox" value="336" class="checkbox" id="ing_336"><label for="ing_336">strawberry jam</label></div>
+                <div class="boxCont"><input type="checkbox" value="337" class="checkbox" id="ing_337"><label for="ing_337">strawberry juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="344" class="checkbox" id="ing_344"><label for="ing_344">tamarind</label></div>
+                <div class="boxCont"><input type="checkbox" value="352" class="checkbox" id="ing_352"><label for="ing_352">tomato juice</label></div>
+                <div class="boxCont"><input type="checkbox" value="365" class="checkbox" id="ing_365"><label for="ing_365">wasabi</label></div>
+                <div class="boxCont"><input type="checkbox" value="375" class="checkbox" id="ing_375"><label for="ing_375">wood</label></div>
+                <div class="boxCont"><input type="checkbox" value="377" class="checkbox" id="ing_377"><label for="ing_377">yeast</label></div>
+            </div>
+
+        </div>
+
+        <div class="action-area">
+            <button onclick="startInference()">What kind of cuisine can you make?</button>
+            <button class="clear-btn" onclick="clearAll()">Clear All</button>
+        </div>
+
+        <div class="result" id="result">
+            <h2>You can enjoy</h2>
+            <div class="cuisine-name" id="cuisineName"></div>
+        </div>
+    </div>
+
+    <script src="https://cdn.jsdelivr.net/npm/onnxruntime-web@1.18.0/dist/ort.min.js"></script>
+    <script>
+        const ingredients = Array(380).fill(0);
+        const checks = [...document.querySelectorAll('.checkbox')];
+
+        checks.forEach(check => {
+            check.addEventListener('change', function() {
+                ingredients[check.value] = check.checked ? 1 : 0;
+                updateSelectedCount();
+            });
+        });
+
+        function updateSelectedCount() {
+            const count = checks.filter(c => c.checked).length;
+            document.getElementById('selectedCount').textContent = count + ' ingredient' + (count !== 1 ? 's' : '') + ' selected';
+        }
+
+        function testCheckboxes() {
+            return checks.some(check => check.checked);
+        }
+
+        function filterIngredients(query) {
+            const q = query.toLowerCase();
+            document.querySelectorAll('.boxCont').forEach(box => {
+                const label = box.querySelector('label').textContent.toLowerCase();
+                box.style.display = label.includes(q) ? '' : 'none';
+            });
+        }
+
+        function clearAll() {
+            checks.forEach(check => {
+                check.checked = false;
+                ingredients[check.value] = 0;
+            });
+            updateSelectedCount();
+            document.getElementById('result').classList.remove('show', 'success', 'error');
+        }
+
+        async function startInference() {
+            if (!testCheckboxes()) {
+                const result = document.getElementById('result');
+                result.className = 'result show error';
+                result.querySelector('h2').textContent = 'Please select at least one ingredient';
+                document.getElementById('cuisineName').textContent = '';
+                return;
+            }
+            try {
+                const session = await ort.InferenceSession.create('./model.onnx');
+                const input = new ort.Tensor(new Float32Array(ingredients), [1, 380]);
+                const feeds = { float_input: input };
+                const results = await session.run(feeds);
+                const label = results.label.data[0];
+                const result = document.getElementById('result');
+                result.className = 'result show success';
+                result.querySelector('h2').textContent = 'You can enjoy';
+                document.getElementById('cuisineName').textContent = label.charAt(0).toUpperCase() + label.slice(1) + ' Cuisine!';
+            } catch (e) {
+                console.error('ONNX inference error:', e);
+                const result = document.getElementById('result');
+                result.className = 'result show error';
+                result.querySelector('h2').textContent = 'Inference failed';
+                document.getElementById('cuisineName').textContent = e.message || 'Check console for details';
+            }
+        }
+    </script>
+</body>
+</html>
